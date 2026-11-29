@@ -1,27 +1,40 @@
 package io.github.xoage.steamtracker.steam;
 
 import java.net.http.HttpClient;
+import java.time.Duration;
+
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
-/** RestClient с таймаутами подключения и чтения из настроек.*/
 @Configuration
-@EnableConfigurationProperties(SteamApiProperties.class)
+@EnableConfigurationProperties({SteamApiProperties.class, SteamStoreProperties.class})
 public class SteamClientConfig {
 
+    /** Клиент для api.steampowered.com. */
     @Bean
     RestClient steamApiRestClient(SteamApiProperties props) {
+        return build(props.baseUrl(), props.connectTimeout(), props.readTimeout());
+    }
+
+    /** Клиент для store.steampowered.com. */
+    @Bean
+    RestClient steamStoreRestClient(SteamStoreProperties props) {
+        return build(props.baseUrl(), props.connectTimeout(), props.readTimeout());
+    }
+
+    /** Общая сборка RestClient. */
+    private static RestClient build(String baseUrl, Duration connectTimeout, Duration readTimeout) {
         HttpClient httpClient = HttpClient.newBuilder()
-                .connectTimeout(props.connectTimeout())
+                .connectTimeout(connectTimeout)
                 .build();
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
-        factory.setReadTimeout(props.readTimeout());
+        factory.setReadTimeout(readTimeout);
 
         return RestClient.builder()
-                .baseUrl(props.baseUrl())
+                .baseUrl(baseUrl)
                 .requestFactory(factory)
                 .build();
     }
