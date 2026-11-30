@@ -20,7 +20,7 @@ class CollectorsTest {
 
     private PlayersCollector players(PlayersLookup lookup) {
         return new PlayersCollector(appId -> lookup,
-                (appId, ts, count) -> saved.add(appId + "@" + ts + ":" + count));
+                (appId, ts, count) -> saved.add(appId + "@" + ts + ":" + count), List.of());
     }
 
     private PriceCollector prices(PriceLookup lookup) {
@@ -62,5 +62,42 @@ class CollectorsTest {
     void skipsUnknownAppForPrice() {
         assertThat(prices(new PriceLookup.UnknownApp()).collect(APP, TS)).isEqualTo(Outcome.SKIPPED);
         assertThat(saved).isEmpty();
+    }
+
+    @Test
+    void notifiesObserversAfterSave() {
+        List<String> events = new ArrayList<>();
+        var collector = new PlayersCollector(appId -> new PlayersLookup.Online(500),
+                (appId, ts, count) -> saved.add("saved"),
+                List.of((app, ts, count) -> events.add(app.appId() + ":" + count)));
+
+        collector.collect(APP, TS);
+
+        assertThat(saved).containsExactly("saved");
+        assertThat(events).containsExactly("730:500");
+    }
+
+    @Test
+    void observerFailureDoesNotFailCollection() {
+        var collector = new PlayersCollector(appId -> new PlayersLookup.Online(500),
+                (appId, ts, count) -> saved.add("saved"),
+                List.of((app, ts, count) -> {
+                    throw new IllegalStateException("сбой наблюдателя");
+                }));
+
+        assertThat(collector.collect(APP, TS)).isEqualTo(Outcome.COLLECTED);
+        assertThat(saved).containsExactly("saved");
+    }
+
+    @Test
+    void doesNotNotifyObserversForUnknownApp() {
+        List<String> events = new ArrayList<>();
+        var collector = new PlayersCollector(appId -> new PlayersLookup.UnknownApp(),
+                (appId, ts, count) -> saved.add("saved"),
+                List.of((app, ts, count) -> events.add("вызван")));
+
+        collector.collect(APP, TS);
+
+        assertThat(events).isEmpty();
     }
 }
