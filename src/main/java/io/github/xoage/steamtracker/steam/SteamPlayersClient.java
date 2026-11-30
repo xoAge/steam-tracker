@@ -34,7 +34,8 @@ public class SteamPlayersClient implements PlayersSource {
                     .retrieve()
                     .body(CurrentPlayersResponse.class);
         } catch (RestClientException e) {
-            throw new SteamApiException("Не удалось получить онлайн для appId=" + appId, e);
+            throw SteamErrorTranslator.translate("Не удалось получить онлайн для appId=" + appId, e);
+
         }
     }
 }
