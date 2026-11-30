@@ -1,24 +1,22 @@
 package io.github.xoage.steamtracker;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
-import java.time.OffsetDateTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.annotation.Transactional;
 
-@SpringBootTest
-@Import(TestcontainersConfiguration.class)
+import java.time.OffsetDateTime;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+@IntegrationTest
 @Transactional
 class SchemaMigrationTest {
 
-    private static final int APP_ID = 730;
+    private static final int APP_ID = 900_001;
     private static final OffsetDateTime TS = OffsetDateTime.parse("2026-11-29T12:00:00Z");
 
     @Autowired
