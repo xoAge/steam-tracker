@@ -39,7 +39,7 @@ class SnapshotSchedulerTest {
         var service = new CollectionService(() -> List.of(new TrackedApp(730, "CS2")),
                 Clock.fixed(Instant.parse("2026-11-29T12:00:00Z"), ZoneOffset.UTC));
         var players = new PlayersCollector(appId -> new PlayersLookup.Online(1),
-                (appId, ts, count) -> playersSaved.incrementAndGet());
+                (appId, ts, count) -> playersSaved.incrementAndGet(), List.of());
         var prices = new PriceCollector(appId -> new PriceLookup.NoPrice(),
                 (appId, ts, price) -> pricesSaved.incrementAndGet());
         return new SnapshotScheduler(lock, service, players, prices, new SchedulerProperties(Duration.ofMinutes(10)));
