@@ -43,7 +43,8 @@ public class SteamPriceClient implements PriceSource {
                     .retrieve()
                     .body(RESPONSE_TYPE);
         } catch (RestClientException e) {
-            throw new SteamApiException("Не удалось получить цену для appId=" + appId, e);
+            throw SteamErrorTranslator.translate("Не удалось получить цену для appId=" + appId, e);
+
         }
     }
 }
