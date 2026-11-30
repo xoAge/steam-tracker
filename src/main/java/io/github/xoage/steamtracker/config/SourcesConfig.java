@@ -4,6 +4,7 @@ import io.github.xoage.steamtracker.cache.CacheProperties;
 import io.github.xoage.steamtracker.cache.CachingPlayersSource;
 import io.github.xoage.steamtracker.cache.CachingPriceSource;
 import io.github.xoage.steamtracker.cache.RedisResponseCache;
+import io.github.xoage.steamtracker.domain.CallGuard;
 import io.github.xoage.steamtracker.domain.PlayersSource;
 import io.github.xoage.steamtracker.domain.PriceSource;
 import io.github.xoage.steamtracker.domain.RateLimiter;
@@ -11,6 +12,8 @@ import io.github.xoage.steamtracker.ratelimit.RateLimitProperties;
 import io.github.xoage.steamtracker.ratelimit.RateLimitedPlayersSource;
 import io.github.xoage.steamtracker.ratelimit.RateLimitedPriceSource;
 import io.github.xoage.steamtracker.ratelimit.RedisSlidingWindowRateLimiter;
+import io.github.xoage.steamtracker.resilience.GuardedPlayersSource;
+import io.github.xoage.steamtracker.resilience.GuardedPriceSource;
 import io.github.xoage.steamtracker.steam.SteamPlayersClient;
 import io.github.xoage.steamtracker.steam.SteamPriceClient;
 import io.github.xoage.steamtracker.steam.SteamStoreProperties;
@@ -22,7 +25,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
 /**
-Собирает цепочку декораторов: кэш - лимит - клиент Steam.
+Собирает цепочку декораторов: кеш - охранник (breaker, ретраи) - лимит - клиент Steam.
  */
 @Configuration
 @EnableConfigurationProperties({RateLimitProperties.class, CacheProperties.class})
@@ -49,19 +52,24 @@ public class SourcesConfig {
     @Primary
     PlayersSource playersSource(SteamPlayersClient client,
                                 @Qualifier("steamApiRateLimiter") RateLimiter limiter,
+                                @Qualifier("steamApiGuard") CallGuard guard,
                                 RedisResponseCache cache,
                                 CacheProperties props) {
-        return new CachingPlayersSource(new RateLimitedPlayersSource(client, limiter), cache, props.playersTtl());
+        PlayersSource limited = new RateLimitedPlayersSource(client, limiter);
+        PlayersSource guarded = new GuardedPlayersSource(limited, guard);
+        return new CachingPlayersSource(guarded, cache, props.playersTtl());
     }
 
     @Bean
     @Primary
     PriceSource priceSource(SteamPriceClient client,
                             @Qualifier("steamStoreRateLimiter") RateLimiter limiter,
+                            @Qualifier("steamStoreGuard") CallGuard guard,
                             RedisResponseCache cache,
                             CacheProperties props,
                             SteamStoreProperties store) {
-        return new CachingPriceSource(new RateLimitedPriceSource(client, limiter), cache,
-                props.priceTtl(), store.countryCode());
+        PriceSource limited = new RateLimitedPriceSource(client, limiter);
+        PriceSource guarded = new GuardedPriceSource(limited, guard);
+        return new CachingPriceSource(guarded, cache, props.priceTtl(), store.countryCode());
     }
 }
