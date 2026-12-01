@@ -2,6 +2,7 @@ package io.github.xoage.steamtracker.spike;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.xoage.steamtracker.domain.Alert;
 import io.github.xoage.steamtracker.domain.PlayersHistoryRepository;
 import io.github.xoage.steamtracker.domain.SpikeEvent;
 import io.github.xoage.steamtracker.domain.TrackedApp;
@@ -17,10 +18,11 @@ class PlayersSpikeAnalyzerTest {
     private static final Instant TS = Instant.parse("2026-11-29T12:30:00Z");
     private static final SpikeProperties PROPS = new SpikeProperties(3.0, 3, 0.0, 0.0, 7);
 
+    private final List<Alert> alerts = new ArrayList<>();
     private final List<SpikeEvent> saved = new ArrayList<>();
 
     private PlayersSpikeAnalyzer analyzer(PlayersHistoryRepository history) {
-        return new PlayersSpikeAnalyzer(history, saved::add, new SpikeDetector(PROPS.settings()), PROPS);
+        return new PlayersSpikeAnalyzer(history, saved::add, new SpikeDetector(PROPS.settings()), PROPS, alerts::add);
     }
 
     @Test
@@ -55,4 +57,19 @@ class PlayersSpikeAnalyzerTest {
 
         assertThat(request.get()).isEqualTo("730/2026-11-29T12:30:00Z/7");
     }
+
+    @Test
+    void publishesAlertOnSpike() {
+        analyzer((appId, ts, days) -> List.of(8, 10, 12)).onPlayersCollected(APP, TS, 16);
+
+        assertThat(alerts).containsExactly(new Alert.SpikeDetected(APP, 16, 10, 3));
+    }
+
+    @Test
+    void publishesNothingWhenNormal() {
+        analyzer((appId, ts, days) -> List.of(8, 10, 12)).onPlayersCollected(APP, TS, 11);
+
+        assertThat(alerts).isEmpty();
+    }
+
 }

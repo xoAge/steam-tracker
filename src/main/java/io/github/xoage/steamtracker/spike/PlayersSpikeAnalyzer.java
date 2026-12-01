@@ -1,5 +1,7 @@
 package io.github.xoage.steamtracker.spike;
 
+import io.github.xoage.steamtracker.domain.Alert;
+import io.github.xoage.steamtracker.domain.AlertPublisher;
 import io.github.xoage.steamtracker.domain.PlayersHistoryRepository;
 import io.github.xoage.steamtracker.domain.PlayersObserver;
 import io.github.xoage.steamtracker.domain.SpikeEvent;
@@ -11,7 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-/** Наблюдатель после каждого снимка онлайна ищет всплеск и сохраняет его. */
+/** Наблюдатель: после каждого снимка онлайна ищет всплеск, сохраняет его и публикует алерт.*/
 @Component
 public class PlayersSpikeAnalyzer implements PlayersObserver {
 
@@ -22,13 +24,15 @@ public class PlayersSpikeAnalyzer implements PlayersObserver {
     private final SpikeRepository spikes;
     private final SpikeDetector detector;
     private final SpikeProperties props;
+    private final AlertPublisher alerts;
 
     public PlayersSpikeAnalyzer(PlayersHistoryRepository history, SpikeRepository spikes,
-                                SpikeDetector detector, SpikeProperties props) {
+                                SpikeDetector detector, SpikeProperties props, AlertPublisher alerts) {
         this.history = history;
         this.spikes = spikes;
         this.detector = detector;
         this.props = props;
+        this.alerts = alerts;
     }
 
     @Override
@@ -52,6 +56,7 @@ public class PlayersSpikeAnalyzer implements PlayersObserver {
                 spike.value(), spike.mean(), spike.std(), spike.zScore()));
         log.warn("Всплеск онлайна: {} ({}), сейчас {}, обычно {}, z={}",
                 app.name(), app.appId(), (long) spike.value(), (long) spike.mean(), format(spike.zScore()));
+        alerts.publish(new Alert.SpikeDetected(app, (int) Math.round(spike.value()), spike.mean(), spike.zScore()));
     }
 
     private static String format(double value) {
