@@ -38,7 +38,7 @@ public class PlayersCollector implements MetricCollector {
         return switch (source.currentPlayers(app.appId())) {
             case PlayersLookup.Online(int players) -> {
                 snapshots.save(app.appId(), ts, players);
-                notifyObservers(app, ts, players);
+                SafeNotifier.notifyAll(observers, observer -> observer.onPlayersCollected(app, ts, players));
                 yield Outcome.COLLECTED;
             }
             case PlayersLookup.UnknownApp unknown -> {
@@ -46,18 +46,5 @@ public class PlayersCollector implements MetricCollector {
                 yield Outcome.SKIPPED;
             }
         };
-    }
-
-    private void notifyObservers(TrackedApp app, Instant ts, int players) {
-        observers.forEach(observer -> notifySafely(observer, app, ts, players));
-    }
-
-    /** Снимок уже сохранён, поэтому сбой наблюдателя не должен делать сбор неудачным. */
-    private void notifySafely(PlayersObserver observer, TrackedApp app, Instant ts, int players) {
-        try {
-            observer.onPlayersCollected(app, ts, players);
-        } catch (RuntimeException e) {
-            log.error("Наблюдатель {} упал для игры {}", observer.getClass().getSimpleName(), app.appId(), e);
-        }
     }
 }

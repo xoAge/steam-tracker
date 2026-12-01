@@ -41,7 +41,7 @@ class SnapshotSchedulerTest {
         var players = new PlayersCollector(appId -> new PlayersLookup.Online(1),
                 (appId, ts, count) -> playersSaved.incrementAndGet(), List.of());
         var prices = new PriceCollector(appId -> new PriceLookup.NoPrice(),
-                (appId, ts, price) -> pricesSaved.incrementAndGet());
+                (appId, ts, price) -> pricesSaved.incrementAndGet(), List.of());
         return new SnapshotScheduler(lock, service, players, prices, new SchedulerProperties(Duration.ofMinutes(10)));
     }
 
