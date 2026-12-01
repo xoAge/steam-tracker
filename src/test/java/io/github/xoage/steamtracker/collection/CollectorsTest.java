@@ -25,7 +25,7 @@ class CollectorsTest {
 
     private PriceCollector prices(PriceLookup lookup) {
         return new PriceCollector(appId -> lookup,
-                (appId, ts, price) -> saved.add(appId + "@" + ts + ":" + price.finalPrice()));
+                (appId, ts, price) -> saved.add(appId + "@" + ts + ":" + price.finalPrice()), List.of());
     }
 
     @Test
@@ -99,5 +99,29 @@ class CollectorsTest {
         collector.collect(APP, TS);
 
         assertThat(events).isEmpty();
+    }
+
+    @Test
+    void notifiesPriceObserversAfterSave() {
+        List<String> events = new ArrayList<>();
+        var collector = new PriceCollector(appId -> new PriceLookup.Priced(new Price(100, 50, 50, "RUB")),
+                (appId, ts, price) -> saved.add("saved"),
+                List.of((app, ts, price) -> events.add(app.appId() + ":" + price.discountPercent())));
+
+        collector.collect(APP, TS);
+
+        assertThat(saved).containsExactly("saved");
+        assertThat(events).containsExactly("730:50");
+    }
+
+    @Test
+    void priceObserverFailureDoesNotFailCollection() {
+        var collector = new PriceCollector(appId -> new PriceLookup.Priced(new Price(100, 50, 50, "RUB")),
+                (appId, ts, price) -> saved.add("saved"),
+                List.of((app, ts, price) -> {
+                    throw new IllegalStateException("сбой наблюдателя");
+                }));
+
+        assertThat(collector.collect(APP, TS)).isEqualTo(Outcome.COLLECTED);
     }
 }
