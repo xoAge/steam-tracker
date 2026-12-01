@@ -10,7 +10,7 @@ import org.springframework.context.annotation.Import;
 /** Полный контекст Spring с Postgres и Redis в Testcontainers.*/
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-@SpringBootTest(properties = "steam.scheduler.enabled=false")
+@SpringBootTest(properties = {"steam.scheduler.enabled=false", "steam.telegram.enabled=false"})
 @Import(TestcontainersConfiguration.class)
 public @interface IntegrationTest {
 }
