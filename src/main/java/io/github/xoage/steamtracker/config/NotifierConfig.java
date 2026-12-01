@@ -2,6 +2,7 @@ package io.github.xoage.steamtracker.config;
 
 import io.github.xoage.steamtracker.domain.Notifier;
 import io.github.xoage.steamtracker.http.RestClients;
+import io.github.xoage.steamtracker.notification.AlertProperties;
 import io.github.xoage.steamtracker.notification.LoggingNotifier;
 import io.github.xoage.steamtracker.notification.telegram.TelegramNotifier;
 import io.github.xoage.steamtracker.notification.telegram.TelegramProperties;
@@ -14,7 +15,7 @@ import org.springframework.web.client.RestClient;
 
 /** Выбирает канал уведомлений: Telegram, если включён, иначе лог.*/
 @Configuration
-@EnableConfigurationProperties(TelegramProperties.class)
+@EnableConfigurationProperties({TelegramProperties.class, AlertProperties.class})
 public class NotifierConfig {
 
     @Bean
