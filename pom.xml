@@ -10,7 +10,7 @@
 	</parent>
 	<groupId>io.github.xoage</groupId>
 	<artifactId>steam-tracker</artifactId>
-	<version>0.0.1-SNAPSHOT</version>
+	<version>0.1.0</version>
 	<name>steam-tracker</name>
 	<description>Steam discounts and online tracker with z-score spike detection</description>
 	<url/>
