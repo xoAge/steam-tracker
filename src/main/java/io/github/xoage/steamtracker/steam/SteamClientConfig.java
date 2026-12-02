@@ -13,12 +13,12 @@ public class SteamClientConfig {
     /** Клиент для api.steampowered.com (онлайн).*/
     @Bean
     RestClient steamApiRestClient(SteamApiProperties props) {
-        return RestClients.build(props.baseUrl(), props.connectTimeout(), props.readTimeout());
+        return RestClients.build(props);
     }
 
     /** Клиент для store.steampowered.com (цены и скидки).*/
     @Bean
     RestClient steamStoreRestClient(SteamStoreProperties props) {
-        return RestClients.build(props.baseUrl(), props.connectTimeout(), props.readTimeout());
+        return RestClients.build(props);
     }
 }

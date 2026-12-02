@@ -9,8 +9,9 @@ import org.testcontainers.utility.DockerImageName;
 public final class RedisTestSupport {
 
     private static final int REDIS_PORT = 6379;
-    private static final GenericContainer<?> REDIS =
-            new GenericContainer<>(DockerImageName.parse("redis:7-alpine")).withExposedPorts(REDIS_PORT);
+    public static final DockerImageName IMAGE = DockerImageName.parse("redis:7-alpine");
+
+    private static final GenericContainer<?> REDIS = new GenericContainer<>(IMAGE).withExposedPorts(REDIS_PORT);
 
     static {
         REDIS.start();
