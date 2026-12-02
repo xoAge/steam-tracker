@@ -25,6 +25,26 @@ services:
       timeout: 3s
       retries: 10
 
+  app:
+    build: .
+    profiles: [ "app" ]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/steam_tracker
+      DB_USER: steam
+      DB_PASSWORD: steam
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      TELEGRAM_ENABLED: ${TELEGRAM_ENABLED:-false}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+    ports:
+      - "8080:8080"
+
 volumes:
   pgdata:
 
