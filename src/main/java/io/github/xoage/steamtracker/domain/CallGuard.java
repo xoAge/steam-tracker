@@ -2,7 +2,8 @@ package io.github.xoage.steamtracker.domain;
 
 import java.util.function.Supplier;
 
-/** Порт: обёртка вокруг вызова.*/
+/** Порт: обёртка вокруг вызова (ретраи, breaker, лимит).*/
+@FunctionalInterface
 public interface CallGuard {
 
     <T> T execute(Supplier<T> action);
