@@ -39,24 +39,17 @@ class PriceResponseMapper {
 
     private Price toPrice(int appId, Map<?, ?> raw) {
         return new Price(
-                intField(appId, raw, "initial"),
-                intField(appId, raw, "final"),
-                intField(appId, raw, "discount_percent"),
-                stringField(appId, raw, "currency"));
+                field(appId, raw, "initial", Number.class).intValue(),
+                field(appId, raw, "final", Number.class).intValue(),
+                field(appId, raw, "discount_percent", Number.class).intValue(),
+                field(appId, raw, "currency", String.class));
     }
 
-    private int intField(int appId, Map<?, ?> raw, String key) {
+    /** Достаёт обязательное поле нужного типа или бросает SteamApiException.*/
+    private <T> T field(int appId, Map<?, ?> raw, String key, Class<T> type) {
         return Optional.ofNullable(raw.get(key))
-                .filter(Number.class::isInstance)
-                .map(Number.class::cast)
-                .map(Number::intValue)
-                .orElseThrow(() -> missingField(appId, key));
-    }
-
-    private String stringField(int appId, Map<?, ?> raw, String key) {
-        return Optional.ofNullable(raw.get(key))
-                .filter(String.class::isInstance)
-                .map(String.class::cast)
+                .filter(type::isInstance)
+                .map(type::cast)
                 .orElseThrow(() -> missingField(appId, key));
     }
 

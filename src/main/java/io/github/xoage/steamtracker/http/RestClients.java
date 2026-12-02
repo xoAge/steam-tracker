@@ -11,6 +11,10 @@ public final class RestClients {
     private RestClients() {
     }
 
+    public static RestClient build(HttpEndpoint endpoint) {
+        return build(endpoint.baseUrl(), endpoint.connectTimeout(), endpoint.readTimeout());
+    }
+
     public static RestClient build(String baseUrl, Duration connectTimeout, Duration readTimeout) {
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(connectTimeout)

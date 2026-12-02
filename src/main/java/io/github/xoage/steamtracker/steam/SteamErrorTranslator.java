@@ -2,6 +2,8 @@ package io.github.xoage.steamtracker.steam;
 
 import java.time.Duration;
 import java.util.Optional;
+import java.util.function.Supplier;
+
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
@@ -22,6 +24,15 @@ final class SteamErrorTranslator {
             case ResourceAccessException access -> new SteamTransientException(message, cause, Duration.ZERO);
             default -> new SteamApiException(message, cause);
         };
+    }
+
+    /** Выполняет вызов Steam и превращает любой сбой RestClient в SteamApiException.*/
+    static <T> T call(String message, Supplier<T> action) {
+        try {
+            return action.get();
+        } catch (RestClientException e) {
+            throw translate(message, e);
+        }
     }
 
     private static Duration retryAfter(HttpHeaders headers) {

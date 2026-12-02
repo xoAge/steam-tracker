@@ -7,7 +7,6 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientException;
 
 /** Адаптер порта PriceSource к appdetails.*/
 @Component
@@ -37,14 +36,7 @@ public class SteamPriceClient implements PriceSource {
 
     /** Сетевые сбои, HTTP-ошибки и битый JSON превращаем в единое SteamApiException. */
     private Map<String, AppDetailsEntry> fetch(int appId) {
-        try {
-            return restClient.get()
-                    .uri(PATH, appId, props.countryCode())
-                    .retrieve()
-                    .body(RESPONSE_TYPE);
-        } catch (RestClientException e) {
-            throw SteamErrorTranslator.translate("Не удалось получить цену для appId=" + appId, e);
-
-        }
+        return SteamErrorTranslator.call("Не удалось получить цену для appId=" + appId,
+                () -> restClient.get().uri(PATH, appId, props.countryCode()).retrieve().body(RESPONSE_TYPE));
     }
 }
