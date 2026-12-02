@@ -98,6 +98,7 @@ flowchart LR
 
 Нужны JDK 21 и Docker.
 
+### Из IDE или Maven
 ```bash
 docker compose up -d
 ./mvnw spring-boot:run
@@ -106,6 +107,17 @@ docker compose up -d
 Проверка: http://localhost:8080/actuator/health
 
 Swagger UI: http://localhost:8080/swagger-ui.html
+
+### Всё в Docker
+
+```bash
+docker compose --profile app up -d --build
+```
+
+Приложение стартует после того, как Postgres и Redis станут healthy. Токены Telegram берутся из файла `.env`
+(образец в `.env.example`). Остановить: `docker compose --profile app down`.
+
+### Порты
 
 В `docker-compose.yml` Postgres и Redis опубликованы на нестандартных портах `5440` и `6380`,
 чтобы не конфликтовать с локальными установками. Значения по умолчанию в `application.properties`
@@ -122,6 +134,36 @@ Swagger UI: http://localhost:8080/swagger-ui.html
 | `TELEGRAM_ENABLED` | `false` | включить уведомления в Telegram |
 | `TELEGRAM_BOT_TOKEN` | - | токен бота от @BotFather |
 | `TELEGRAM_CHAT_ID` | - | id чата |
+
+## Как пользоваться
+
+1. Запустите сервис (см. выше) и откройте Swagger UI.
+2. Добавьте игру: `POST /apps` с `appId` из адреса магазина
+   (`store.steampowered.com/app/292030/` это `292030`).
+
+   ```powershell
+   Invoke-RestMethod -Method Post -Uri http://localhost:8080/apps -ContentType "application/json" -Body '{"appId":292030,"name":"The Witcher 3"}'
+   ```
+
+3. Сбор идёт сам: первый проход через 10 секунд после старта, дальше онлайн раз в 5 минут, цены раз в 30.
+   Регион цен задаёт `steam.store.country-code` (по умолчанию `ru`).
+4. Смотрите данные в Swagger UI или запросами:
+
+   ```powershell
+   Invoke-RestMethod "http://localhost:8080/apps/292030/players?limit=10"
+   Invoke-RestMethod "http://localhost:8080/apps/292030/prices?limit=10"
+   Invoke-RestMethod "http://localhost:8080/spikes"
+   ```
+
+5. Для уведомлений в Telegram создайте бота в @BotFather, напишите ему любое сообщение, возьмите `chat_id`
+   из `https://api.telegram.org/bot<ТОКЕН>/getUpdates` и задайте `TELEGRAM_ENABLED=true`,
+   `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (для Docker положите их в `.env`).
+6. Когда ждать алерты:
+    - скидка: после второго снимка цены (около 30 минут), если скидка выросла и достигла 10%;
+    - всплеск: после накопления истории того же часа суток, примерно через двое суток.
+7. Прекратить отслеживание: `DELETE /apps/{appId}`. История сохраняется, повторный `POST` включает игру снова.
+
+У бесплатных игр цены нет, для них снимки цен не пишутся. Одинаковый алерт приходит не чаще раза в 6 часов.
 
 ## Источники данных
 
